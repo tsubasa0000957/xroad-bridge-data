@@ -3,3 +3,4 @@
 .codex/
 .vscode/
 data/26_investigate/**/*.jsonl
+.venv/
