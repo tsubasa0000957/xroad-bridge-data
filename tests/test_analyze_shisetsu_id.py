@@ -189,6 +189,109 @@ class AnalyzeShisetsuIdTest(unittest.TestCase):
 
             self.assertIn("position_mismatch_count=1", analysis_log)
 
+    def test_extracts_duplicate_ids_and_inspection_keys(self):
+        duplicate_id = "35.00000,139.00000"
+        records = [
+            make_record(duplicate_id, 35.0, 139.0, 1),
+            make_record(duplicate_id, 35.0, 139.0, 2),
+            make_record(duplicate_id, 35.0, 139.0, 3),
+            make_record("36.00000,140.00000", 36.0, 140.0, 4),
+        ]
+        records[1]["tenken"]["nendo"] = records[0]["tenken"]["nendo"]
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            target_dir = Path(temporary_directory)
+            for endpoint_name in ("all", "lastest"):
+                input_path = target_dir / f"{endpoint_name}.jsonl"
+                with input_path.open("w", encoding="utf-8") as output_file:
+                    for record in records:
+                        json.dump(record, output_file, ensure_ascii=False)
+                        output_file.write("\n")
+
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    str(SCRIPT_PATH),
+                    str(target_dir),
+                ],
+                cwd=REPOSITORY_ROOT,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            with (target_dir / "analysis_summary.csv").open(
+                encoding="utf-8",
+                newline="",
+            ) as input_file:
+                summary_rows = list(csv.DictReader(input_file))
+
+            self.assertEqual(len(summary_rows), 2)
+            for summary in summary_rows:
+                self.assertEqual(int(summary["total_records"]), 4)
+                self.assertEqual(int(summary["distinct_id_count"]), 2)
+                self.assertEqual(
+                    int(summary["duplicate_id_group_count"]),
+                    1,
+                )
+                self.assertEqual(int(summary["duplicate_count"]), 2)
+                self.assertEqual(
+                    int(summary["distinct_inspection_key_count"]),
+                    3,
+                )
+                self.assertEqual(
+                    int(summary["duplicate_inspection_key_group_count"]),
+                    1,
+                )
+                self.assertEqual(
+                    int(summary["duplicate_inspection_record_count"]),
+                    2,
+                )
+
+            with (target_dir / "duplicate_shisetsu_ids.csv").open(
+                encoding="utf-8",
+                newline="",
+            ) as input_file:
+                duplicate_id_rows = list(csv.DictReader(input_file))
+
+            self.assertEqual(len(duplicate_id_rows), 2)
+            self.assertEqual(
+                {row["source"] for row in duplicate_id_rows},
+                {"all", "lastest"},
+            )
+            self.assertTrue(
+                all(
+                    row["shisetsu_id"] == duplicate_id
+                    and int(row["record_count"]) == 3
+                    for row in duplicate_id_rows
+                )
+            )
+
+            duplicate_inspection_path = (
+                target_dir / "duplicate_shisetsu_id_nendo_records.csv"
+            )
+            with duplicate_inspection_path.open(
+                encoding="utf-8",
+                newline="",
+            ) as input_file:
+                duplicate_inspection_rows = list(csv.DictReader(input_file))
+
+            self.assertEqual(len(duplicate_inspection_rows), 4)
+            self.assertEqual(
+                Counter(
+                    row["source"] for row in duplicate_inspection_rows
+                ),
+                Counter({"all": 2, "lastest": 2}),
+            )
+            self.assertTrue(
+                all(
+                    row["shisetsu_id"] == duplicate_id
+                    and int(row["tenken.nendo"]) == 2021
+                    for row in duplicate_inspection_rows
+                )
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

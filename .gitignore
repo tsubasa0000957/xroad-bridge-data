@@ -1,6 +1,8 @@
 *.tmp
+*.py[cod]
 .env
+__pycache__/
 .codex/
 .vscode/
-data/26_investigate/**/*.jsonl
+data/26_investigate/
 .venv/

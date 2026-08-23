@@ -3,6 +3,7 @@ from unittest.mock import Mock, call, patch
 
 from scripts.investigations import fetch_bridges as target
 
+
 class FetchPageTest(unittest.TestCase):
     def test_retries_connection_errors_then_succeeds(self):
         expected_page = {"result": ["success"]}
