@@ -71,6 +71,8 @@ CREATE INDEX bridge_route_name_trgm_idx ON bridge USING gin (route_name gin_trgm
 CREATE TABLE inspection_result (
     bridge_id bigint NOT NULL REFERENCES bridge,
     inspection_year smallint NOT NULL CHECK (inspection_year > 0),
+    -- tenken.nendo が0のとき、取得日時の属する年度を仮に入れたことを示す
+    is_year_provisional boolean NOT NULL DEFAULT false,
     judgment_code text,                -- tenken.kiroku.hantei_kubun
     measure_status_code text,          -- tenken.syuzen.sochi_joukyou
     first_observed_at timestamptz NOT NULL,
@@ -80,15 +82,17 @@ CREATE TABLE inspection_result (
     CHECK (first_observed_at <= last_observed_at)
 );
 
--- 橋梁ごとの最新の点検結果（点検年度が最も新しいもの）
+-- 橋梁ごとの最新の点検結果
+-- 点検年度が実際の値の結果のうち、最も新しいもの。実際の値がない橋梁だけ、仮の年度の結果のうち最も新しいもの
 CREATE VIEW bridge_latest_inspection AS
 SELECT DISTINCT ON (bridge_id)
     bridge_id,
     inspection_year,
+    is_year_provisional,
     judgment_code,
     measure_status_code
 FROM inspection_result
-ORDER BY bridge_id, inspection_year DESC;
+ORDER BY bridge_id, is_year_provisional, inspection_year DESC;
 
 -- 最新取得で未観測かどうか（docs/architecture/fetch-scope-and-observation.md の規則）
 -- 橋梁を範囲に含む正常な全件取得のうち、最後に観測した取得より新しいものがあれば未観測とする
