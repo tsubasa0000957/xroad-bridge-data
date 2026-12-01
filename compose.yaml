@@ -1,0 +1,26 @@
+# BridgeBaseのPostgreSQL／PostGIS環境
+# 開発環境と本番環境（ホームサーバー、#39）で同じ定義を使い、違いは .env だけで切り替える。
+services:
+  db:
+    # PostgreSQL 18／PostGIS 3.6。メジャー・マイナーを固定し、パッチ更新だけを取り込む
+    image: postgis/postgis:18-3.6
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DBを.envに設定してください}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USERを.envに設定してください}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORDを.envに設定してください}
+    ports:
+      # 既定ではこのマシンからだけ接続できる。データベースを外部へ公開しない
+      - "${POSTGRES_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18のイメージは /var/lib/postgresql/18/docker にデータを置く
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  db-data:
+    name: ${POSTGRES_VOLUME_NAME:-bridgebase-db-data}
