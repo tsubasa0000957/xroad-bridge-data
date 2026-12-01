@@ -1,4 +1,4 @@
--- BridgeBase ER設計の草案（Issue #24）
+-- BridgeBase ER設計（Issue #24）で定めたエンティティ・属性・制約の定義。テーブルの実装は後工程で行う
 -- 設計の根拠は docs/architecture/er-design.md を参照。
 -- 異なる取得時点での shisetsu_id の継続性は未検証のため、橋梁は代理キーで識別し、shisetsu_id は一意制約にとどめる。
 
