@@ -1,9 +1,8 @@
 -- BridgeBase ER設計の草案（Issue #24）
 -- 設計の根拠は docs/architecture/er-design.md を参照。
--- shisetsu_id の継続性（Issue #26）が未検証のため、橋梁は代理キーで識別し、shisetsu_id は一意制約にとどめる。
+-- 異なる取得時点での shisetsu_id の継続性は未検証のため、橋梁は代理キーで識別し、shisetsu_id は一意制約にとどめる。
 
 CREATE EXTENSION IF NOT EXISTS postgis;
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- 政令市。行政区のコードで登録された橋梁を、検索で政令市に含めるために使う
 CREATE TABLE designated_city (
@@ -95,13 +94,7 @@ CREATE TABLE bridge (
     CHECK (first_observed_at <= last_observed_at)
 );
 
-CREATE INDEX bridge_geom_idx ON bridge USING gist (geom);
-CREATE INDEX bridge_prefecture_code_idx ON bridge (prefecture_code);
-CREATE INDEX bridge_municipality_code_idx ON bridge (municipality_code);
-CREATE INDEX bridge_search_municipality_code_idx ON bridge (search_municipality_code);
-CREATE INDEX bridge_manager_code_idx ON bridge (manager_code);
-CREATE INDEX bridge_name_trgm_idx ON bridge USING gin (name gin_trgm_ops);
-CREATE INDEX bridge_route_name_trgm_idx ON bridge USING gin (route_name gin_trgm_ops);
+-- 索引は物理設計の対象で、テーブルの実装時に決める（#24のスコープ外）
 
 -- 論理的な点検結果（橋梁・点検年度ごと）。値は同じ年度を最後に観測した取得のもの
 CREATE TABLE inspection_result (
