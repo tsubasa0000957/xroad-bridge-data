@@ -9,6 +9,51 @@
 - `jq`
 - Python 3
 - Webブラウザ
+- Docker、Docker Compose（データベースを使う場合）
+
+## データベース（PostgreSQL／PostGIS）を起動する
+
+`compose.yaml`で、PostgreSQL 18／PostGIS 3.6のデータベースを起動します。開発環境と本番環境（ホームサーバー）で同じ定義を使い、違いは`.env`だけで切り替えます。
+Docker（WindowsではDocker Desktop）とDocker Composeが必要です。
+
+### 1. 接続情報を設定する
+
+```bash
+cp .env.example .env
+```
+
+`.env`の`POSTGRES_PASSWORD`を変更します。`.env`はGitで管理しません。
+既定では、データベースはこのマシンの`127.0.0.1:5432`だけで待ち受けます。
+
+### 2. 起動する
+
+```bash
+docker compose up -d
+docker compose ps    # STATUSが healthy になるまで待つ
+```
+
+### 3. 動作を確認する
+
+PostGISのバージョンを確認します。
+
+```bash
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT postgis_full_version();"'
+```
+
+ER設計のテーブル定義を適用する場合は、次を実行します。
+
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < db/schema_draft.sql
+```
+
+### 4. 停止・初期化する
+
+```bash
+docker compose down       # 停止する。データはボリュームに残る
+docker compose down -v    # 停止し、データも削除する（元に戻せない）
+```
+
+データは`POSTGRES_VOLUME_NAME`で指定したDockerボリューム（既定は`bridgebase-db-data`）に保存されます。
 
 ## 使い方
 
