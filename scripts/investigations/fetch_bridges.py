@@ -19,6 +19,26 @@ INVESTIGATION_DATA_DIR = Path("data/26_investigate")
 MAX_ATTEMPTS = 3
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 
+# 政令市の市区町村コード。行政区のコードで登録された橋梁は、政令市のコードでは取得できない
+DESIGNATED_CITY_CODES = {
+    "011002", "041009", "111007", "121002", "141003",
+    "141305", "141500", "151009", "221007", "221309",
+    "231002", "261009", "271004", "271403", "281000",
+    "331007", "341002", "401005", "401307", "431001",
+}
+
+
+def municipality_scope_warnings(municipality_code: str) -> list[str]:
+    warnings = [
+        "市区町村単位の取得には、市区町村コードが空の橋梁は含まれません"
+    ]
+    if municipality_code in DESIGNATED_CITY_CODES:
+        warnings.append(
+            f"{municipality_code}は政令市です。行政区のコードで登録された橋梁は含まれません。"
+            "漏れなく取得するには都道府県単位で取得してください"
+        )
+    return warnings
+
 
 def validate_prefecture_code(value):
     if len(value) != 2:
@@ -314,6 +334,10 @@ def main():
         area_identifier,
         PAGE_SIZE,
     )
+
+    if area_scale == "municipality" and area_code is not None:
+        for message in municipality_scope_warnings(area_code):
+            logging.warning(message)
 
     for endpoint_name, endpoint_url in BRIDGES_API_ENDPOINTS.items():
         output_path = run_dir / f"{endpoint_name}.jsonl"

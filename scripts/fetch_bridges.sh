@@ -10,6 +10,21 @@ if [ -z "$CITY_CODE" ]; then
   exit 1
 fi
 
+# 政令市の市区町村コード。行政区のコードで登録された橋梁は、政令市のコードでは取得できない
+DESIGNATED_CITY_CODES=(
+  011002 041009 111007 121002 141003
+  141305 141500 151009 221007 221309
+  231002 261009 271004 271403 281000
+  331007 341002 401005 401307 431001
+)
+
+echo "注意: 市区町村単位の取得には、市区町村コードが空の橋梁は含まれません" >&2
+for DESIGNATED_CITY_CODE in "${DESIGNATED_CITY_CODES[@]}"; do
+  if [ "$CITY_CODE" = "$DESIGNATED_CITY_CODE" ]; then
+    echo "注意: ${CITY_CODE}は政令市です。行政区のコードで登録された橋梁は含まれません。漏れなく取得するには都道府県単位で取得してください" >&2
+  fi
+done
+
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 PROJECT_ROOT=$(cd "${SCRIPT_DIR}/.." && pwd)
 
